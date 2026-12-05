@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A-Level Command Centre</title>
+<style>
+:root{--bg:#0b1020;--panel:#151d31;--text:#edf2ff;--muted:#98a6c3;--accent:#75a7ff;--green:#54d6a0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;padding:20px}
+main{max-width:1000px;margin:auto}
+h1{font-size:28px;margin-bottom:5px}
+p,.muted{color:var(--muted)}
+header{margin-bottom:25px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid #26324d;border-radius:14px;padding:18px;margin-bottom:15px}
+.stat{font-size:28px;font-weight:bold;margin-top:8px}
+label{display:block;margin:12px 0 6px;color:var(--muted)}
+input,select,textarea,button{width:100%;padding:12px;border-radius:9px;border:1px solid #34415e;background:#0e1628;color:white;font-size:15px}
+button{background:var(--accent);color:#071020;font-weight:bold;border:0;margin-top:15px;cursor:pointer}
+button.delete{background:#a94455;color:white;width:auto;padding:7px 12px;margin:0}
+button.secondary{background:#34415e;color:white}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.wide{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #34415e;font-size:14px}
+.table-wrap{overflow-x:auto}
+.bar{height:10px;background:#34415e;border-radius:10px;overflow:hidden;margin-top:8px}
+.bar span{display:block;height:100%;background:var(--accent)}
+.subject{margin:18px 0}
+.small{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>YOUR ACADEMIC PERFORMANCE SYSTEM</p>
+<h1>🎓 A-Level Command Centre</h1>
+<p>Track performance. Identify weaknesses. Improve consistently.</p>
+</header>
+
+<section class="grid">
+<div class="card"><div class="muted">Assessments logged</div><div class="stat" id="count">0</div></div>
+<div class="card"><div class="muted">Overall average</div><div class="stat" id="average">—</div></div>
+<div class="card"><div class="muted">Recent average</div><div class="stat" id="recent">—</div></div>
+<div class="card"><div class="muted">Past papers logged</div><div class="stat" id="papers">0</div></div>
+</section>
+
+<section class="card">
+<h2>Subject performance</h2>
+<div id="subjects"></div>
+</section>
+
+<section class="card">
+<h2>Log an assessment</h2>
+<form id="assessmentForm">
+<div>
+<label>Date</label>
+<input type="date" id="date" required>
+</div>
+<div>
+<label>Subject</label>
+<select id="subject">
+<option>Mathematics</option>
+<option>Economics</option>
+<option>Physics</option>
+<option>Further Mathematics</option>
+</select>
+</div>
+<div>
+<label>Assessment type</label>
+<select id="type">
+<option>Past Paper</option>
+<option>Teacher Test</option>
+<option>Personal Test</option>
+<option>Mock Exam</option>
+</select>
+</div>
+<div>
+<label>Component / Paper code</label>
+<input id="component" placeholder="e.g. 9709/32">
+</div>
+<div>
+<label>Exam session and year</label>
+<input id="session" placeholder="e.g. May/June 2026">
+</div>
+<div>
+<label>Variant</label>
+<input id="variant" placeholder="e.g. 32">
+</div>
+<div>
+<label>Assessment name</label>
+<input id="name" placeholder="e.g. Integration test">
+</div>
+<div>
+<label>Marks achieved</label>
+<input type="number" id="marks" min="0" required>
+</div>
+<div>
+<label>Total marks</label>
+<input type="number" id="total" min="1" required>
+</div>
+<div>
+<label>A* threshold (optional)</label>
+<input type="number" id="astar" min="0">
+</div>
+<div>
+<label>A threshold (optional)</label>
+<input type="number" id="athreshold" min="0">
+</div>
+<div>
+<label>Topic / skill tested</label>
+<input id="topic" placeholder="e.g. Differentiation">
+</div>
+<div class="wide">
+<label>Reflection: What went well? What needs improvement?</label>
+<textarea id="reflection" rows="3"></textarea>
+</div>
+<div class="wide">
+<button type="submit">Save assessment</button>
+</div>
+</form>
+<p class="small">Only enter official grade thresholds when they match the exact syllabus, exam session, component and variant. Personal and teacher tests should not be assigned Cambridge thresholds.</p>
+</section>
+
+<section class="card">
+<h2>Assessment history</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Date</th><th>Subject</th><th>Assessment</th><th>Score</th><th>Percentage</th><th>Action</th></tr></thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+</section>
+
+<section class="card">
+<h2>Topic analysis</h2>
+<div id="topics"></div>
+</section>
+
+<section class="card">
+<h2>Targets</h2>
+<p>Current target percentages</p>
+<div id="targetList"></div>
+</section>
+
+<section class="card">
+<h2>Data backup</h2>
+<p class="small">Your results are saved in this browser on this device. Export backups regularly. They do not automatically sync to other devices.</p>
+<button onclick="exportData()">Export results backup</button>
+<label>Restore a previous backup</label>
+<input type="file" id="importFile" accept=".json">
+<button class="secondary" onclick="clearData()">Delete all results</button>
+</section>
+</main>
+
+<script>
+const subjects=["Mathematics","Economics","Physics","Further Mathematics"];
+const targets={"Mathematics":95,"Economics":95,"Physics":95,"Further Mathematics":90};
+let results=JSON.parse(localStorage.getItem("alevelResults")||"[]");
+const $=id=>document.getElementById(id);
+$("date").value=new Date().toISOString().slice(0,10);
+
+function save(){
+ localStorage.setItem("alevelResults",JSON.stringify(results));
+ render();
+}
+function pct(r){return r.total>0?100*r.marks/r.total:0}
+function average(arr){return arr.length?arr.reduce((s,r)=>s+pct(r),0)/arr.length:null}
+function display(n){return n===null?"—":n.toFixed(1)+"%"}
+function render(){
+ $("count").textContent=results.length;
+ $("average").textContent=display(average(results));
+ $("recent").textContent=display(average(results.slice(-5)));
+ $("papers").textContent=results.filter(r=>r.type==="Past Paper").length;
+
+ $("subjects").innerHTML=subjects.map(s=>{
+  const list=results.filter(r=>r.subject===s);
+  const avg=average(list);
+  return `<div class="subject"><b>${s}</b><span style="float:right">${display(avg)} · ${list.length} assessments</span><div class="bar"><span style="width:${avg||0}%"></span></div></div>`;
+ }).join("");
+
+ $("history").innerHTML=results.slice().reverse().map(r=>{
+  const i=results.indexOf(r);
+  return `<tr><td>${r.date}</td><td>${r.subject}</td><td>${r.name||r.type}</td><td>${r.marks}/${r.total}</td><td>${pct(r).toFixed(1)}%</td><td><button class="delete" onclick="removeResult(${i})">Delete</button></td></tr>`;
+ }).join("")||'<tr><td colspan="6">No assessments recorded yet.</td></tr>';
+
+ const topics={};
+ results.forEach(r=>{
+  if(r.topic){
+   if(!topics[r.topic])topics[r.topic]=[];
+   topics[r.topic].push(pct(r));
+  }
+ });
+ $("topics").innerHTML=Object.keys(topics).length?
+  Object.entries(topics).map(([t,a])=>`<div class="subject"><b>${t}</b><span style="float:right">${display(average(a.map(x=>({marks:x,total:100}))))}</span></div>`).join("")
+  :"No topic data yet. Add topics when logging assessments.";
+
+ $("targetList").innerHTML=subjects.map(s=>`<p>${s}: <b>${targets[s]}%</b></p>`).join("");
+}
+function removeResult(i){
+ if(confirm("Delete this assessment?")){results.splice(i,1);save();}
+}
+$("assessmentForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const marks=Number($("marks").value),total=Number($("total").value);
+ if(total<=0||marks<0||marks>total){alert("Check your marks and total.");return;}
+ const type=$("type").value;
+ const astar=$("astar").value;
+ const athreshold=$("athreshold").value;
+ if(type!=="Past Paper"&&(astar||athreshold)){
+  alert("Only enter Cambridge thresholds for matching official past papers.");
+  return;
+ }
+ results.push({
+  date:$("date").value,
+  subject:$("subject").value,
+  type,
+  component:$("component").value,
+  session:$("session").value,
+  variant:$("variant").value,
+  name:$("name").value,
+  marks,total,
+  astar:astar===""?null:Number(astar),
+  athreshold:athreshold===""?null:Number(athreshold),
+  topic:$("topic").value,
+  reflection:$("reflection").value
+ });
+ save();
+ e.target.reset();
+ $("date").value=new Date().toISOString().slice(0,10);
+ alert("Assessment saved.");
+});
+function exportData(){
+ const blob=new Blob([JSON.stringify(results,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="alevel-results-backup.json";a.click();
+ URL.revokeObjectURL(url);
+}
+$("importFile").addEventListener("change",async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(!Array.isArray(data))throw Error();
+  if(confirm("Restore this backup? Current results will be replaced.")){
+   results=data;save();alert("Backup restored.");
+  }
+ }catch{alert("That backup file could not be read.");}
+});
+function clearData(){
+ if(confirm("Permanently delete all saved results from this browser?")){
+  results=[];save();
+ }
+}
+render();
+</script>
+</body>
+</html>
